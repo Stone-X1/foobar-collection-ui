@@ -1,0 +1,16 @@
+{
+  "name": "foobar-collection-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Album-focused Collection skin for foobar2000; no player or component binaries.",
+  "scripts": {
+    "test": "node --test tests/keyboard.test.cjs",
+    "build": "python3 -B tools/build.py",
+    "check": "npm test && npm run build",
+    "sync-design": "python3 -B tools/sync-design.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

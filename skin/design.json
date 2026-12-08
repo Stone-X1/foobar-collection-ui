@@ -1,0 +1,87 @@
+{
+  "font": "Helvetica Neue",
+  "color": {
+    "background": [
+      23,
+      25,
+      27
+    ],
+    "surface": [
+      36,
+      35,
+      33
+    ],
+    "text": [
+      241,
+      237,
+      227
+    ],
+    "secondary": [
+      181,
+      176,
+      165
+    ],
+    "dim": [
+      161,
+      154,
+      137
+    ],
+    "separator": [
+      58,
+      55,
+      48
+    ],
+    "hover": [
+      44,
+      42,
+      38
+    ],
+    "selected": [
+      53,
+      48,
+      41
+    ],
+    "accent": [
+      237,
+      197,
+      149
+    ],
+    "track": [
+      91,
+      85,
+      73
+    ],
+    "chrome": [
+      17,
+      19,
+      21
+    ]
+  },
+  "space": {
+    "outer": 24,
+    "gap": 22,
+    "section": 72,
+    "footer": 88
+  },
+  "album": {
+    "minCell": 142,
+    "maxColumns": 5,
+    "caption": 54,
+    "wheelStep": 10
+  },
+  "playlist": {
+    "row": 34,
+    "group": 78,
+    "heading": 30
+  },
+  "type": {
+    "section": 20,
+    "title": 14,
+    "body": 14,
+    "small": 12
+  },
+  "faces": {
+    "release": "Georgia",
+    "digits": "Menlo"
+  }
+}

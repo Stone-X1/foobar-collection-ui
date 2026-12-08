@@ -1,0 +1,20 @@
+// Inner Sleeve. Persistent Transport and native Seekbar / Volume.
+
+$drawrect(0,0,%_width%,%_height%,brushcolor-23-25-27 pencolor-null)
+$drawrect(0,$eval(%_height% - 88),%_width%,88,brushcolor-17-19-21 pencolor-null)
+$panel(Browser,JS Panel,0,0,%_width%,$eval(%_height% - 88))
+$panel(NowPlaying,JS Panel,0,$eval(%_height% - 88),%_width%,88)
+// Below 560: switch to two separate interaction rows. Geometry meets the wide regime at 560.
+$puts(transportRamp,$ifgreater(%_width%,320,$eval(%_width% - 320),0))
+$puts(seekX,$ifgreater(%_width%,559,$eval(%_width% / 4 + 54),$eval(44 + {$get(transportRamp) * 5} / 8)))
+$puts(seekEnd,$ifgreater(%_width%,559,$eval({%_width% / 4 + 54} + {%_width% * 3 / 4 - 258}),$eval(%_width% - 151 - {$get(transportRamp) * 53} / 240)))
+$puts(seekW,$eval($get(seekEnd) - $get(seekX)))
+$puts(volumeW,$ifgreater(%_width%,559,116,$eval(84 + {$get(transportRamp) * 2} / 15)))
+$puts(volumeX,$ifgreater(%_width%,559,$eval(%_width% - 140),$eval(%_width% - 14 - {$get(transportRamp) / 24} - $get(volumeW))))
+// Bar pixels are part of the main canvas snapshot used by the native input panels.
+$drawrect($get(seekX),$eval(%_height% - 25),$get(seekW),3,brushcolor-91-85-73 pencolor-null)
+$if(%isplaying%,$ifgreater(%length_seconds%,0,$drawrect($get(seekX),$eval(%_height% - 25),$eval($get(seekW) * %playback_time_seconds% / %length_seconds%),3,brushcolor-237-197-149 pencolor-null),))
+$drawrect($get(volumeX),$eval(%_height% - 25),$get(volumeW),3,brushcolor-91-85-73 pencolor-null)
+$drawrect($get(volumeX),$eval(%_height% - 25),$eval($get(volumeW) * %panel_volume% / 1000),3,brushcolor-181-176-165 pencolor-null)
+$panel(Seekbar,Seekbar,$get(seekX),$eval(%_height% - 33),$get(seekW),20)
+$panel(Volume,Volume,$get(volumeX),$eval(%_height% - 33),$get(volumeW),20)
