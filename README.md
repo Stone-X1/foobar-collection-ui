@@ -26,7 +26,9 @@ These are **behaviour tests, not screenshots**. There is no native preview image
 
 1. Install [foobar2000 for Mac](https://www.foobar2000.org/mac) and compatible releases of [Panels UI (Reborn)](https://www.foobar2000.org/components/view/foo_ui_panels) and [JS Panel](https://www.foobar2000.org/components/view/foo_js_panel). The repository does not redistribute any of them.
 2. Unzip `dist/Collection-0.1.0-skin.zip`. Keep its **Collection - 0.1.0** folder intact. It contains the layout, its two panel scripts, their shared libraries, and the licence. The ZIP is not a .fb2k-component file.
-3. In an isolated Panels UI setup, add the folder as a separate skin through the skin mechanism provided by your component version. Its entry is [foo_ui_panels.ini](skin/foo_ui_panels.ini); the layout is [main.txt](skin/main.txt). Keep the old skin available and select it again to revert. A fresh native install path for each component version has not been verified.
+3. In a test setup, choose **Panels UI (reborn)** under **Preferences → Display** and restart the player, or add **Panels UI** as a layout element if you want to keep the Default UI.
+4. Place the extracted folder next to the other skins, not over one of them. In **Preferences → Display → Panels UI (reborn)**, choose the folder containing the skins, select **Collection - 0.1.0**, and choose [main.txt](skin/main.txt) as the main script. The component reads the [panel configuration](skin/foo_ui_panels.ini) beside it.
+5. To switch back, choose the previous skin in **View → Panels UI → Skin**. These steps follow the [component author's macOS instructions](https://github.com/santiagorod92/foo_ui_panels); the public skin's own automated tests do not perform a fresh native installation.
 
 Collection groups records by artist, album title, date and edition metadata. Two releases identical in all those fields can appear as one. Installing this source skin does **not** rewrite tags or supply private per-album grouping rules.
 
