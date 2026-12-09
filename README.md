@@ -2,6 +2,10 @@
 
 Browse records by their sleeves, open an album to move through its discs, or inspect the queue without losing your place on the shelf. Collection is a **skin for foobar2000 on Mac**, not a music player, tagging utility, or component installer.
 
+![Synthetic rendering of the album panel after the selection moves to disc 3](docs/demo/album-disc-navigation.svg)
+
+*Generated from the public panel's drawing calls, not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
+
 ## Try the interaction model without a music library
 
 From a checkout, with Node.js 22 or newer and Python 3:
@@ -20,7 +24,14 @@ No npm packages, audio files, or running player are needed. The [keyboard tests]
 | Shelf, then Info | F6, Down, Esc | Scroll the queue, then return to the same selected sleeve. |
 | Transport | Press Previous, release over Next | Neither command fires: a click must end on the button where it began. |
 
-These are **behaviour tests, not screenshots**. There is no native preview image in this source release. The tests do not establish how the skin looks on a given display or how a particular component version handles real focus, input methods, or accessibility.
+To regenerate the illustration against the same public skin and fixture:
+
+```sh
+node tools/render-demo.cjs > ../collection-album-demo.svg
+cmp ../collection-album-demo.svg docs/demo/album-disc-navigation.svg
+```
+
+The recorder presses Right, checks the selected disc and verifies that navigation did not play or write anything. It translates the resulting JS panel drawing calls to SVG; font measurement, clipping and rasterisation are approximations. No native screenshot is included, and the fixture cannot establish real focus, input-method or accessibility behaviour.
 
 ## Try the skin in a separate player setup
 
