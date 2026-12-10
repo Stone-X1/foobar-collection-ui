@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 510" width="850" height="510" role="img" aria-labelledby="title desc">
+<title id="title">Collection album view: synthetic rendering</title>
+<desc id="desc">Drawing calls from the public browser panel after moving from disc 1 to disc 3 in a fictional library. No native window, artwork or player controls are represented.</desc>
+<defs>
+<clipPath id="t0"><rect x="34" y="81" width="184" height="184"/></clipPath>
+<clipPath id="t1"><rect x="34" y="287" width="250" height="49"/></clipPath>
+<clipPath id="t2"><rect x="34" y="336" width="250" height="49"/></clipPath>
+<clipPath id="t3"><rect x="34" y="389" width="250" height="18"/></clipPath>
+<clipPath id="t4"><rect x="34" y="416" width="250" height="17"/></clipPath>
+<clipPath id="t5"><rect x="34" y="449" width="109" height="31"/></clipPath>
+<clipPath id="t6"><rect x="329" y="204" width="478" height="25"/></clipPath>
+<clipPath id="t7"><rect x="330" y="229" width="30" height="34"/></clipPath>
+<clipPath id="t8"><rect x="360" y="229" width="390" height="34"/></clipPath>
+<clipPath id="t9"><rect x="758" y="229" width="58" height="34"/></clipPath>
+<clipPath id="t10"><rect x="330" y="263" width="30" height="34"/></clipPath>
+<clipPath id="t11"><rect x="360" y="263" width="390" height="34"/></clipPath>
+<clipPath id="t12"><rect x="758" y="263" width="58" height="34"/></clipPath>
+<clipPath id="t13"><rect x="330" y="297" width="30" height="34"/></clipPath>
+<clipPath id="t14"><rect x="360" y="297" width="390" height="34"/></clipPath>
+<clipPath id="t15"><rect x="758" y="297" width="58" height="34"/></clipPath>
+<clipPath id="t16"><rect x="329" y="331" width="478" height="25"/></clipPath>
+<clipPath id="t17"><rect x="330" y="356" width="30" height="34"/></clipPath>
+<clipPath id="t18"><rect x="360" y="357" width="390" height="18"/></clipPath>
+<clipPath id="t19"><rect x="360" y="374" width="390" height="15"/></clipPath>
+<clipPath id="t20"><rect x="758" y="356" width="58" height="34"/></clipPath>
+<clipPath id="t21"><rect x="330" y="390" width="30" height="34"/></clipPath>
+<clipPath id="t22"><rect x="360" y="390" width="390" height="34"/></clipPath>
+<clipPath id="t23"><rect x="758" y="390" width="58" height="34"/></clipPath>
+<clipPath id="t24"><rect x="330" y="424" width="30" height="34"/></clipPath>
+<clipPath id="t25"><rect x="360" y="424" width="390" height="34"/></clipPath>
+<clipPath id="t26"><rect x="758" y="424" width="58" height="34"/></clipPath>
+<clipPath id="t27"><rect x="329" y="458" width="478" height="25"/></clipPath>
+<clipPath id="t28"><rect x="330" y="483" width="30" height="34"/></clipPath>
+<clipPath id="t29"><rect x="360" y="483" width="390" height="34"/></clipPath>
+<clipPath id="t30"><rect x="758" y="483" width="58" height="34"/></clipPath>
+<clipPath id="t31"><rect x="328" y="81" width="349" height="32"/></clipPath>
+<clipPath id="t32"><rect x="707" y="82" width="109" height="29"/></clipPath>
+<clipPath id="t33"><rect x="328" y="113" width="480" height="17"/></clipPath>
+<clipPath id="t34"><rect x="328" y="156" width="480" height="17"/></clipPath>
+<clipPath id="t35"><rect x="360" y="177" width="376" height="26"/></clipPath>
+<clipPath id="t36"><rect x="752" y="177" width="64" height="26"/></clipPath>
+<clipPath id="t37"><rect x="34" y="10" width="80" height="30"/></clipPath>
+<clipPath id="t38"><rect x="137" y="10" width="89" height="30"/></clipPath>
+<clipPath id="t39"><rect x="249" y="10" width="66" height="30"/></clipPath>
+<clipPath id="t40"><rect x="742" y="10" width="74" height="30"/></clipPath>
+<clipPath id="t41"><rect x="34" y="51" width="689" height="24"/></clipPath>
+<clipPath id="t42"><rect x="723" y="51" width="89" height="24"/></clipPath>
+</defs>
+<rect x="0" y="0" width="850" height="510" fill="#17191b" opacity="1"/>
+<rect x="34" y="81" width="184" height="184" fill="#242321" opacity="1"/>
+<text clip-path="url(#t0)" x="126" y="177.2" text-anchor="middle" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">No cover</text>
+<text clip-path="url(#t1)" x="34" y="326.9" text-anchor="start" font-family="Georgia, sans-serif" font-size="44" font-weight="400" fill="#f1ede3" opacity="1">A Winter</text>
+<text clip-path="url(#t2)" x="34" y="375.9" text-anchor="start" font-family="Georgia, sans-serif" font-size="44" font-weight="400" fill="#f1ede3" opacity="1">Page</text>
+<text clip-path="url(#t3)" x="34" y="402.9" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="700" fill="#b5b0a5" opacity="1">Fixture Ensemble</text>
+<text clip-path="url(#t4)" x="34" y="428.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">1985  ·  Studio</text>
+<text clip-path="url(#t5)" x="34" y="469.4" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="700" fill="#f1ede3" opacity="1">▶  Play album</text>
+<text clip-path="url(#t6)" x="329" y="220.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Disc 1</text>
+<text clip-path="url(#t7)" x="330" y="249.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">1</text>
+<text clip-path="url(#t8)" x="360" y="251.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">Prelude</text>
+<text clip-path="url(#t9)" x="816" y="249.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">2:11</text>
+<text clip-path="url(#t10)" x="330" y="283.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">2</text>
+<text clip-path="url(#t11)" x="360" y="285.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">秋草</text>
+<text clip-path="url(#t12)" x="816" y="283.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">2:38</text>
+<text clip-path="url(#t13)" x="330" y="317.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">3</text>
+<text clip-path="url(#t14)" x="360" y="319.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">Reprise</text>
+<text clip-path="url(#t15)" x="816" y="317.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">3:05</text>
+<text clip-path="url(#t16)" x="329" y="347.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Disc 3</text>
+<rect x="322" y="358" width="492" height="30" fill="none" stroke="#f1ede3" stroke-width="1" opacity="1"/>
+<text clip-path="url(#t17)" x="330" y="376.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">1</text>
+<text clip-path="url(#t18)" x="360" y="371.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">Prelude</text>
+<text clip-path="url(#t19)" x="360" y="385.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Browsing</text>
+<text clip-path="url(#t20)" x="816" y="376.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">2:11</text>
+<text clip-path="url(#t21)" x="330" y="410.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">2</text>
+<text clip-path="url(#t22)" x="360" y="412.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">秋草</text>
+<text clip-path="url(#t23)" x="816" y="410.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">2:38</text>
+<text clip-path="url(#t24)" x="330" y="444.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">3</text>
+<text clip-path="url(#t25)" x="360" y="446.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">Reprise</text>
+<text clip-path="url(#t26)" x="816" y="444.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">3:05</text>
+<text clip-path="url(#t27)" x="329" y="474.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Disc 10</text>
+<text clip-path="url(#t28)" x="330" y="503.85" text-anchor="start" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#a19a89" opacity="1">1</text>
+<text clip-path="url(#t29)" x="360" y="505.25" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="15" font-weight="400" fill="#f1ede3" opacity="1">Prelude</text>
+<text clip-path="url(#t30)" x="816" y="503.85" text-anchor="end" font-family="Menlo, sans-serif" font-size="11" font-weight="400" fill="#b5b0a5" opacity="1">2:11</text>
+<rect x="320" y="81" width="496" height="123" fill="#17191b" opacity="1"/>
+<text clip-path="url(#t31)" x="328" y="104" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="20" font-weight="700" fill="#f1ede3" opacity="1">Tracklist</text>
+<rect x="707" y="109" width="109" height="1" fill="#3a3730" opacity="1"/>
+<text clip-path="url(#t32)" x="816" y="100.7" text-anchor="end" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Jump to track ▾</text>
+<text clip-path="url(#t33)" x="328" y="125.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">9 tracks  ·  23:42</text>
+<rect x="328" y="140" width="43" height="6" fill="#5b5549" opacity="1"/>
+<rect x="373" y="140" width="52" height="6" fill="#5b5549" opacity="1"/>
+<rect x="427" y="140" width="59" height="6" fill="#5b5549" opacity="1"/>
+<rect x="488" y="138" width="43" height="10" fill="#f1ede3" opacity="1"/>
+<rect x="533" y="140" width="52" height="6" fill="#5b5549" opacity="1"/>
+<rect x="587" y="140" width="59" height="6" fill="#5b5549" opacity="1"/>
+<rect x="648" y="140" width="43" height="6" fill="#5b5549" opacity="1"/>
+<rect x="693" y="140" width="52" height="6" fill="#5b5549" opacity="1"/>
+<rect x="747" y="140" width="59" height="6" fill="#5b5549" opacity="1"/>
+<text clip-path="url(#t34)" x="328" y="168.7" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#f1ede3" opacity="1">Browsing · Disc 3 / 1  Prelude</text>
+<text clip-path="url(#t35)" x="360" y="194.2" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">Track</text>
+<text clip-path="url(#t36)" x="816" y="194.2" text-anchor="end" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">Time</text>
+<rect x="328" y="203" width="488" height="1" fill="#3a3730" opacity="1"/>
+<rect x="823" y="204" width="2" height="238.26" fill="#5b5549" opacity="1"/>
+<rect x="0" y="0" width="850" height="81" fill="#17191b" opacity="1"/>
+<rect x="0" y="0" width="850" height="46" fill="#111315" opacity="1"/>
+<rect x="0" y="45" width="850" height="1" fill="#3a3730" opacity="1"/>
+<text clip-path="url(#t37)" x="34" y="29.9" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="400" fill="#b5b0a5" opacity="1">‹ Library</text>
+<text clip-path="url(#t38)" x="137" y="29.9" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="400" fill="#b5b0a5" opacity="1">Now Playing</text>
+<text clip-path="url(#t39)" x="249" y="29.9" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="400" fill="#b5b0a5" opacity="1">Playlist</text>
+<text clip-path="url(#t40)" x="816" y="29.9" text-anchor="end" font-family="Helvetica Neue, sans-serif" font-size="14" font-weight="400" fill="#b5b0a5" opacity="1">Inspector</text>
+<text clip-path="url(#t41)" x="34" y="67.2" text-anchor="start" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#b5b0a5" opacity="1">Release</text>
+<text clip-path="url(#t42)" x="812" y="67.2" text-anchor="end" font-family="Helvetica Neue, sans-serif" font-size="12" font-weight="400" fill="#a19a89" opacity="1">Esc · Library</text>
+</svg>

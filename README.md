@@ -1,32 +1,52 @@
 # Collection for foobar2000
 
-这是以唱片封套为主的 **foobar2000 皮肤**，不是播放器或插件安装包。它保留封面墙、专辑、正在播放、Info 和底部播放栏，也收进了已隔离验证的三项键盘修正。未替换日常播放器、组件、音乐信息、配置或播放列表。
+Browse records by their sleeves, open an album to move through its discs, or inspect the queue without losing your place on the shelf. Collection is a **skin for foobar2000 on Mac**, not a music player, tagging utility, or component installer.
 
-## 五分钟上手
+![Synthetic rendering of the album panel after the selection moves to disc 3](docs/demo/album-disc-navigation.svg)
 
-需要 Node.js 22+、Python 3、Git。没有第三方 npm 依赖，不必执行 npm install。
+*Generated from the public panel's drawing calls, not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
+
+## Try the interaction model without a music library
+
+From a checkout, with Node.js 22 or newer and Python 3:
 
 ```sh
-npm test       # 在虚构曲库里跑键盘和加载测试
-npm run build  # 在本目录 dist/ 生成皮肤 ZIP 和 SHA-256 清单
-npm run check  # 从同一源码测试后再打包
+npm test
+npm run build
 ```
 
-皮肤 ZIP 只装 9 份 UTF-8 皮肤源码和 MIT 许可。它不执行安装；在独立配置里试用时，先保留候选为新名称，不覆盖现有皮肤，也不要替换任何组件。包内分组是通用规则，个人库中的同名、同日期多发行版可能需要另行区分。**不要拿此包替换现有私人分组。**
+No npm packages, audio files, or running player are needed. The [keyboard tests](tests/keyboard.test.cjs) send keys to two panels backed by a [fictional library](tests/host.cjs). They exercise these distinctions:
 
-## 到哪里改
+| Where the focus is | Try this | What should happen |
+| --- | --- | --- |
+| Cover shelf | Right, then Down | Move one sleeve to the right and one row down; don't start playback. |
+| Open album | Left or Right | Jump between actual disc labels, even if they're numbered 1, 3 and 10. Up and Down stay within the track list. |
+| Shelf, then Info | F6, Down, Esc | Scroll the queue, then return to the same selected sleeve. |
+| Transport | Press Previous, release over Next | Neither command fires: a click must end on the button where it began. |
 
-| 想改的地方 | 文件 |
-|---|---|
-| 颜色、字体与排版变量 | `skin/design.json`，改后 `npm run sync-design`；若改宿主原生控件颜色，另外核对 `skin/foo_ui_panels.ini` 的回退颜色 |
-| 曲库、方向键、专辑、Info 队列 | `skin/js/browser.js`；查 `on_key_down`、`paintTabFocus` 或 `refreshPlaybackPresentation` |
-| 播放栏文字、图标、按钮以及摆放 | `skin/js/now_playing.js`；原生进度/音量的位置在 `skin/main.txt` |
-| 数据假例与如何复验 | `tests/host.cjs` 只造虚构对象；`tests/keyboard.test.cjs` 是可以增补的验收；`tools/build.py` 明确列允许打包的文件 |
+To regenerate the illustration against the same public skin and fixture:
 
-改一件事、补一条测试、提交一次。要比较视觉，可打开单独授权的合成试读环境；这套命令不是视觉渲染。验收方向键时，先确认当前焦点在封面墙、专辑曲目还是队列：在封面墙是按格，在专辑里左右跨碟、上下逐轨，Info 专属模式轻按上下仅滚动队列、不启动播放。Tab 与 Esc 的事件归属另验。
+```sh
+node tools/render-demo.cjs > ../collection-album-demo.svg
+cmp ../collection-album-demo.svg docs/demo/album-disc-navigation.svg
+```
 
-## 回退和边界
+The recorder presses Right, checks the selected disc and verifies that navigation did not play or write anything. It translates the resulting JS panel drawing calls to SVG; font measurement, clipping and rasterisation are approximations. No native screenshot is included, and the fixture cannot establish real focus, input-method or accessibility behaviour.
 
-源码层在此 Git 仓库创建新分支，保留现有基线；生成包可单独替换，**不要把它拷贝到日常播放器目录覆盖旧皮肤**。有明确批准的应用试装，先记录编辑当时真实有效的旧皮肤名称、组件版本及专用备份，再通过相同皮肤菜单选回旧名称。若没安装，什么也不必恢复；不存在已完成的原生回退。实机看点是同时按住方向键、真实中文联想输入、系统焦点、控件位置及播放是否意外改变。
+## Try the skin in a separate player setup
 
-日常修改看[接手指南](CONTRIBUTING.md)，宿主依赖与源码归属看[来源说明](PROVENANCE.md)。本仓原创内容用 [MIT](LICENSE)。这里不提供 foobar2000、Panels UI、JS Panel、官方 Albums + JS 或签名工具栏组件。包和仓库均不包含音乐、路径、标签、照片、播放记录、私有分组表、真实测试数据或个人截图。
+1. Install [foobar2000 for Mac](https://www.foobar2000.org/mac) and compatible releases of [Panels UI (Reborn)](https://www.foobar2000.org/components/view/foo_ui_panels) and [JS Panel](https://www.foobar2000.org/components/view/foo_js_panel). The repository does not redistribute any of them.
+2. Unzip `dist/Collection-0.1.0-skin.zip`. Keep its **Collection - 0.1.0** folder intact. It contains the layout, its two panel scripts, their shared libraries, and the licence. The ZIP is not a .fb2k-component file.
+3. In a test setup, choose **Panels UI (reborn)** under **Preferences → Display** and restart the player, or add **Panels UI** as a layout element if you want to keep the Default UI.
+4. Place the extracted folder next to the other skins, not over one of them. In **Preferences → Display → Panels UI (reborn)**, choose the folder containing the skins, select **Collection - 0.1.0**, and choose [main.txt](skin/main.txt) as the main script. The component reads the [panel configuration](skin/foo_ui_panels.ini) beside it.
+5. To switch back, choose the previous skin in **View → Panels UI → Skin**. These steps follow the [component author's macOS instructions](https://github.com/santiagorod92/foo_ui_panels); the public skin's own automated tests do not perform a fresh native installation.
+
+Collection groups records by artist, album title, date and edition metadata. Two releases identical in all those fields can appear as one. Installing this source skin does **not** rewrite tags or supply private per-album grouping rules.
+
+## Change one part
+
+- **Layout and native controls:** [main.txt](skin/main.txt) positions the browser, transport, seek and volume controls. [foo_ui_panels.ini](skin/foo_ui_panels.ini) contains native fallback colours.
+- **Palette and typography:** edit [design.json](skin/design.json), then run `npm run sync-design` to regenerate the JS tokens.
+- **Library, discs and queue:** [browser.js](skin/js/browser.js). **Current track and transport:** [now_playing.js](skin/js/now_playing.js).
+
+Run `npm run check` before submitting changes. The build emits a reproducible ZIP and [per-file hashes](tools/build.py) in `dist/build-receipt.json`. See [Contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and [provenance](PROVENANCE.md). The original skin and tools are [MIT licensed](LICENSE); third-party components retain their own terms.

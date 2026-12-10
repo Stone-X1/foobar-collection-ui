@@ -1,11 +1,9 @@
-# 修改记录
+# Changelog
 
-## 0.1.0 · 首版源码候选
+## 0.1.0 — Source preview
 
-- 基线通用快照含 Info 键盘打开后、Esc 关闭还原入口；不改鼠标与 F6 原有行为。
-- 队列翻到底后转给可见的反向按钮，短到无法翻时回 Info。
-- 在未打开 Info 的曲库，播放更新不清除有效的已绘制 Tab 控件；节目切换仍请求重绘，其他页面及队列数据则保留原来的失效条件。
-- 从干净包重建，在虚构 22 张唱片（含三碟）上运行了交接用方向键回归。没有按上次的 54+12 个流程重复计数。
-- 移除未使用的第三方 palette；增加本地构建、测试、来源说明和 Git 接手纪录。
+- Info can be opened from the keyboard; Esc returns focus to its entry point. The queue keeps keyboard focus on a usable control when one end is reached.
+- Playback updates in the library no longer discard valid painted Tab targets when Info is closed.
+- The source distribution includes the skin, metadata-only grouping, a fictional multi-disc library, regression tests and a deterministic ZIP builder. It excludes the unused upstream palette and component binaries.
 
-- 公开范围的原样外部 palette 已剔除；对有相同旧段落的绘图和播放栏做了独立实现，保留原有控件合同。
+This release records source behaviour; it does not certify every host, window size or input method.
