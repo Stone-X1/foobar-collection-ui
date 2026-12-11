@@ -1663,7 +1663,15 @@ function on_mouse_move(x,y) {
     }
 }
 function on_mouse_leave() {pointer=null;pressed=null;window.Repaint();}
-function on_focus(focused) {panelFocused=focused;nowAlbumFrame=null;if(!focused){infoTabOrigin=null;pressed=null;enterLatched=false;escapeLatched=false;paneLatched=false;spaceLatched=false;}window.Repaint();}
+function on_focus(focused) {
+    panelFocused=focused;nowAlbumFrame=null;
+    if(!focused){
+        // Our modal borrows focus without closing Info.
+        if(!nativeInputDepth)infoTabOrigin=null;
+        pressed=null;enterLatched=false;escapeLatched=false;paneLatched=false;spaceLatched=false;
+    }
+    window.Repaint();
+}
 function on_mouse_lbtn_down(x,y) {
     infoTabOrigin=null;
     const target=targetAt(x,y);pressed=target&&target.id;

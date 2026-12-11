@@ -67,3 +67,44 @@ test('transport ignores late artwork from a different recording',()=>{
  c.on_playback_stop(1);A.equal(q('cover'),null);
  A.equal(state.plays,0);
 });
+
+function enterInfoFromKeyboard(host){
+ const {q,tap,state}=host;
+ state.keys.add(16);
+ try{
+  for(let i=0;i<16&&q('tabControl')!=='nav-inspector';i++)tap(9);
+ }finally{state.keys.delete(16);}
+ A.equal(q('tabControl'),'nav-inspector');tap(13);A.equal(q('inspector'),true);
+}
+function openBorrowingSearch(host,accept){
+ const {c,state,tap}=host;
+ c.utils.InputBox=()=>{
+  c.on_focus(false);
+  for(const key of [37,39,13,27])A.equal(c.on_key_down(key),false);
+  c.on_key_up(accept?13:27);c.on_focus(true);
+  if(accept)return 'Quiet Snow';
+  throw Error('Canceled');
+ };
+ state.keys.add(17);try{tap(70);}finally{state.keys.delete(17);}
+}
+for(const w of [430,1120]){
+ test('canceling search from Info restores its invoking control on Escape at '+w,()=>{
+  const host=create(w,400),{q,tap,state}=host;
+  enterInfoFromKeyboard(host);openBorrowingSearch(host,false);
+  A.equal(q('inspector'),true);A.equal(tap(27),true);
+  A.equal(q('inspector'),false);A.equal(q('tabControl'),'nav-inspector');
+  A.equal(tap(27),false);A.equal(state.plays+state.writes,0);
+ });
+}
+test('leaving the panel outside a modal abandons the Info return target',()=>{
+ const host=create(430,400),{c,q,tap,state}=host;
+ enterInfoFromKeyboard(host);c.on_focus(false);c.on_focus(true);tap(27);
+ A.notEqual(q('tabControl'),'nav-inspector');A.equal(state.plays+state.writes,0);
+});
+test('accepting a search goes to results rather than the Info return target',()=>{
+ const host=create(430,400),{q,state}=host;
+ enterInfoFromKeyboard(host);openBorrowingSearch(host,true);
+ A.equal(q('page'),'library');A.equal(q('inspector'),false);
+ A.equal(q('visible.length'),1);A.equal(q('keyboardGrid'),true);
+ A.equal(q('infoTabOrigin'),null);A.equal(state.plays+state.writes,0);
+});
