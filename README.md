@@ -4,7 +4,7 @@ Browse records by their sleeves, open an album to move through its discs, or ins
 
 ![Synthetic rendering of the album panel after the selection moves to disc 3](docs/demo/album-disc-navigation.svg)
 
-*Generated from the public panel's drawing calls, not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
+*Archived public drawing-call example (before the Listening Desk changes), not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
 
 ## Try the interaction model without a music library
 
@@ -21,14 +21,17 @@ No npm packages, audio files, or running player are needed. The [keyboard tests]
 | --- | --- | --- |
 | Cover shelf | Right, then Down | Move one sleeve to the right and one row down; don't start playback. |
 | Open album | Left or Right | Jump between actual disc labels, even if they're numbered 1, 3 and 10. Up and Down stay within the track list. |
+| Selected album track | Q or **Queue track** | Add the selected recording without playing it. A held key does not add twice. |
+| Album → Now Playing | Esc | Return to the album, the selected recording and its scroll position. |
 | Shelf, then Info | F6, Down, Esc | Scroll the queue, then return to the same selected sleeve. |
 | Transport | Press Previous, release over Next | Neither command fires: a click must end on the button where it began. |
 
-To regenerate the illustration against the same public skin and fixture:
+**Queue support:** The panel needs the host's `AddItemToPlaybackQueue` and `GetPlaybackQueueHandles` methods. It disables the action when they are absent. “Added to queue” requires an observed increase for that recording; “Check queue in Info” means the request was not confirmed and is not automatically retried. Physical key handling and native queue timing have not been verified for this candidate.
+
+To render the same fictional scene against the current checkout:
 
 ```sh
 node tools/render-demo.cjs > ../collection-album-demo.svg
-cmp ../collection-album-demo.svg docs/demo/album-disc-navigation.svg
 ```
 
 The recorder presses Right, checks the selected disc and verifies that navigation did not play or write anything. It translates the resulting JS panel drawing calls to SVG; font measurement, clipping and rasterisation are approximations. No native screenshot is included, and the fixture cannot establish real focus, input-method or accessibility behaviour.

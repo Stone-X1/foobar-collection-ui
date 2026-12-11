@@ -108,3 +108,33 @@ test('accepting a search goes to results rather than the Info return target',()=
  A.equal(q('visible.length'),1);A.equal(q('keyboardGrid'),true);
  A.equal(q('infoTabOrigin'),null);A.equal(state.plays+state.writes,0);
 });
+
+// A recording hit target is a queue operation, not a playlist or playback action.
+function listeningFixture(w,h){
+ const f=create(w,h),{c,q,paint,tap,state}=f; state.queue=[];
+ function click(id){const t=q('targets.find(t=>t.id==='+JSON.stringify(id)+')');A.ok(t,id);
+   const x=t.x+t.w/2,y=t.y+t.h/2;c.on_mouse_lbtn_down(x,y);c.on_mouse_lbtn_up(x,y);paint();}
+ function findAlbum(){c.utils.InputBox=()=>{c.on_key_up(13);return 'Quiet Snow';};
+   state.keys.add(17);try{tap(70);}finally{state.keys.delete(17);}A.equal(q('visible.length'),1);
+   tap(13);A.equal(q('page'),'album');for(let i=0;i<5;i++)tap(40);}
+ return {...f,click,findAlbum};
+}
+for(const [w,h] of [[430,540],[1120,700]])test('a queued recording does not play; a listening visit restores its cursor at '+w,()=>{
+ const f=listeningFixture(w,h),{q,c,state,paint,tap,click}=f;
+ c.plman.AddItemToPlaybackQueue=t=>state.queue.push(t);f.findAlbum();
+ const album=q('albumIdentity(album)'),row=q('trackIndex'),scroll=q('pageScroll'),handle=q('album.tracks[trackIndex]');
+ A.equal(c.on_key_down(81),true);A.equal(c.on_key_down(81),true);c.on_key_up(81);paint();
+ A.equal(state.queue.length,1);A.ok(state.queue[0].Compare(handle));A.equal(q('queueReceipt.status'),'added');
+ A.equal(tap(117),true);A.ok(q('queueSeen[0]').Compare(handle));A.equal(tap(27),true);
+ click('nav-playing');A.equal(q('page'),'playing');tap(27);A.equal(q('page'),'album');
+ A.equal(q('albumIdentity(album)'),album);A.equal(q('selectedTrack'),row);A.equal(q('trackIndex'),row);
+ A.equal(q('keyboardGrid'),true);A.equal(q('pageScroll'),scroll);A.equal(state.plays+state.writes,0);
+});
+test('unavailable host, stale hits, and uncertain writes do not play or silently retry',()=>{
+ const f=listeningFixture(430,540),{q,c,tap,paint}=f;f.findAlbum();
+ A.equal(q('targets.some(t=>t.id==="queue-selected")'),false);A.equal(c.on_key_down(81),false);
+ let n=0;c.plman.AddItemToPlaybackQueue=()=>{n++;};paint();
+ c.window.Width=435;c.on_size();A.equal(c.on_key_down(81),false);A.equal(n,0);
+ paint();f.click('queue-selected');A.equal(q('queueReceipt.status'),'unconfirmed');A.equal(n,1);
+ A.equal(f.state.plays+f.state.writes,0);
+});

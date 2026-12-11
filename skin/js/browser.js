@@ -30,7 +30,7 @@ let gridAnchor = null, returnShelf = null, infoShelf = null, revealShelfSelectio
 let modalKeys=null, modalFence=new Set(), tabControl=null, tabFrame=null, mouseInvoker=null;
 const tabIDs=['nav-library','nav-playing','nav-playlist','nav-inspector','view-sleeves','view-index',
     'return-shelf-search','search','filter','sort','filter-sort','reset','empty-recovery',
-    'album-title-full','locate-listening-release','album-play','album-source','track-jump',
+    'album-title-full','locate-listening-release','album-play','album-source','track-jump','queue-selected',
     'open-now-album','now-playing-retry-cover','playing-empty-back','queue-prev','queue-next'];
 const tabIDSet=new Set(tabIDs);
 let shelfFrame = null, shelfCell = 0, nowAlbumFrame = null;
@@ -241,6 +241,7 @@ function paintReleaseArtwork(gr,a,x,y,size,detail=false){
         if(object&&!object.retryAfter)status='No cover';
         else if(detail)status=object?'Unavailable':'Loading…';
     }
+    if(!image&&status==='No cover'){vacantSleeve(gr,a.title,a.date,status,x,y,size);return;}
     drawCover(gr,image,x,y,size,status);
 }
 
@@ -389,6 +390,45 @@ function exactAlbumTrack(painted,index){
         !now.every((h,i)=>h.Compare(original[i]))))return -1;
     return findRecordedOccurrence(now,target);
 }
+let enqueueFrame=null, queuePress=false, queueReceipt=null;
+function canQueueTrack(){return typeof plman.AddItemToPlaybackQueue==='function'&&typeof plman.GetPlaybackQueueHandles==='function';}
+function enqueuePaintedTrack(frame) {
+    if(!frame||frame!==enqueueFrame||page!=='album'||inspector||!panelFocused||
+        frame.width!==window.Width||frame.height!==window.Height||
+        typeof plman.AddItemToPlaybackQueue!=='function')return false;
+    const i=exactAlbumTrack(frame.album,frame.index);
+    if(i<0||i!==selectedTrack)return false;
+    const handle=album.tracks[i], count=()=>queueHandles().filter(x=>x.Compare(handle)).length;
+    // An attempted queue write is never retried on uncertain readback.
+    let before;
+    try {before=count();}catch(_){queueReceipt={handle,status:'unavailable'};window.Repaint();return true;}
+    try {
+        plman.AddItemToPlaybackQueue(handle);
+        queueReceipt={handle,status:count()>before?'added':'unconfirmed'};
+    }catch(_){queueReceipt={handle,status:'unconfirmed'};}
+    window.Repaint();return true;
+}
+function paintQueueStrip(gr,v,main,h) {
+    const y=h-34;
+    gr.FillSolidRect(0,y,main,34,C.background);
+    gr.FillSolidRect(v.x,y,v.w,1,C.separator);
+    if(!canQueueTrack()||!album||selectedTrack<0||selectedTrack>=album.tracks.length){
+        text(gr,!canQueueTrack()?'Queue is unavailable in this host':'Select a track to queue',F.small,C.dim,v.x,y+1,v.w,32);return;
+    }
+    const frame={album,index:selectedTrack,width:window.Width,height:window.Height};
+    const track=album.tracks[selectedTrack], receipt=queueReceipt?.handle.Compare(track)?queueReceipt.status:null;
+    const label=receipt==='added'?'Add again · Q':'Queue track · Q';
+    const buttonW=Math.ceil(advance(gr,label,F.small))+20;
+    const status=receipt==='added'?'Added to queue · ':'';
+    const number=trackLabel(track),disc=discCode(track);
+    const detail=(disc?discLabel(disc)+' / ':'')+number+' · '+(get('title',track)||'Untitled track');
+    const message=receipt==='unconfirmed'?'Check queue in Info':receipt==='unavailable'?'Queue cannot be read':status+detail;
+    text(gr,message,F.small,C.text,
+        v.x,y+1,v.w-buttonW-10,32);
+    enqueueFrame=frame;
+    action(gr,label,v.x+v.w-buttonW,y+2,buttonW,30,()=>enqueuePaintedTrack(frame),
+        {id:'queue-selected',font:F.small,align:RIGHT});
+}
 function locateAlbumTrack(painted,index,fromMenu=false){
     const found=exactAlbumTrack(painted,index);
     if(found<0){window.Repaint();return false;}
@@ -449,6 +489,13 @@ function escapeHint(){
 }
 function go(next) {
     if (page === next) return;
+    enqueueFrame=null;
+    if(!(page==='album'&&next==='playing')){
+        if(page==='playing'&&next==='album'&&queueReceipt?.status==='added'){
+            try{if(!queueHandles().some(h=>h.Compare(queueReceipt.handle)))queueReceipt=null;}
+            catch(_){queueReceipt=null;}
+        }else queueReceipt=null;
+    }
     infoShelf=null;
     if(page==='library'&&shelfInspection)finishShelfInspection();
     const leavingPlaying=page==='playing';
@@ -651,7 +698,7 @@ function action(gr, label, x, y, w, h, run, options = {}) {
     const keyW=options.keyHint?Math.ceil(advance(gr,options.keyHint,F.small))+14:0;
     text(gr, label, options.font || (options.active ? F.title : F.body), options.active || hot ? C.text : C.secondary, x+8,y,w-16-keyW,h,options.align);
     if(options.keyHint){
-        gr.DrawRect(x+1,y+1,w-2,h-2,1,C.secondary);
+        if(!options.quietKey)gr.DrawRect(x+1,y+1,w-2,h-2,1,C.secondary);
         text(gr,options.keyHint,F.small,C.accent,x+w-keyW-4,y,keyW-3,h,RIGHT);
     }
 }
@@ -760,6 +807,20 @@ function revealShelfRow(top, size, height) {
 
 // Focus on an unknown artwork needs its own edge. Keep the halo inside
 // the visible cover so it cannot disappear behind the navigation mask.
+// Shared release identity: readable catalogue cards, never made-up artwork.
+const shelfTitleFace=gdi.Font(D.faces.release,17,0);
+const sleeveLabelFace=gdi.Font(D.faces.release,22,0);
+function vacantSleeve(gr,label,year,status,x,y,size) {
+    gr.FillSolidRect(x,y,size,size,C.surface);
+    if(size<100){text(gr,status,F.small,C.dim,x+4,y,size-8,size,CENTER);return;}
+    const pad=Math.max(10,Math.round(size*.09)),inside=size-2*pad;
+    const face=size>=190?sleeveLabelFace:shelfTitleFace,lead=size>=190?27:20;
+    if(year)text(gr,year,numeral,C.dim,x+pad,y+pad,inside,17);
+    const lines=titleLines(gr,label||'Untitled release',inside,2,face);
+    const baseline=y+size-pad-21;
+    lines.forEach((l,i)=>text(gr,l,face,C.secondary,x+pad,baseline-(lines.length-i)*lead,inside,lead));
+    text(gr,status,F.small,C.dim,x+pad,baseline+3,inside,18);
+}
 const coverFocusHalo=0xff141316;
 function drawCoverFocus(gr,x,y,cell,v) {
     const top=Math.max(y,v.y), bottom=Math.min(y+cell,v.y+v.h);
@@ -895,7 +956,12 @@ function paintLibrary(gr, v) {
             if(captionFits(ty,18))text(gr,line,F.title,located?C.accent:C.text,left,ty,cell,18);
         });
         const artistY=top+cell+10+lines.length*18, badge=editionMap?.get(a.key);
-        if(captionFits(artistY,17))text(gr,a.artist,F.small,C.secondary,left,artistY,cell,17);
+        if(captionFits(artistY,17)){
+            const year=/^\d{4}$/.test(a.date)?String(a.date):'',yrW=year?Math.ceil(advance(gr,year,numeral))+2:0;
+            const fit=yrW>0&&advance(gr,a.artist,F.small)+yrW+14<=cell;
+            text(gr,a.artist,F.small,C.secondary,left,artistY,fit?cell-yrW-10:cell,17);
+            if(fit)text(gr,year,numeral,C.dim,left+cell-yrW,artistY,yrW,17,RIGHT);
+        }
         if(badge&&captionFits(artistY+17,17))text(gr,badge,F.small,C.secondary,left,artistY+17,cell,17);
         const id = 'album:'+a.key;
         const clipTop = Math.max(y,top);
@@ -1040,6 +1106,9 @@ function paintAlbum(gr,v,current) {
         const ry=trackTop+pos.top;
         const height=pos.disc?header:row;
         if(ry+height<=listTop||ry>=y+h)continue;
+        // Do not leave the top few pixels of a title or a clickable row
+        // peeking out immediately above the pinned action strip.
+        if(v.queueStrip&&ry+height/2+8>y+h)continue;
         if(pos.disc)text(gr,pos.disc,F.small,C.secondary,listX+9,ry,listW-18,header);
         else{
             const onAir=pos.i===played, browsing=pos.i===inspected;
@@ -1096,7 +1165,7 @@ function paintAlbum(gr,v,current) {
         const colY=hy+paneHeight-27;
         if(a.tracks.length){
             text(gr,'Track',F.small,C.dim,listX+40,colY,listW-120,26);
-            text(gr,'Time',F.small,C.dim,listX+listW-64,colY,64,26,RIGHT);
+            text(gr,'Time',F.small,C.dim,listX+listW-76,colY,64,26,RIGHT);
             gr.FillSolidRect(listX+8,hy+paneHeight-1,listW-8,1,C.separator);
         }
     }
@@ -1121,13 +1190,17 @@ function paintTrack(gr,v,track,i,y,row,current,play,scale=scales.desk,canSelect=
     if(playing && top<=y+row/2-3 && top+r.h>=y+row/2+3) gr.FillSolidRect(x+1,Math.round(y+row/2-3),3,6,C.accent);
     text(gr,trackLabel(track),numeral,playing?C.accent:C.dim,x+10,y,30,row);
     const title=get('title',track)||'Untitled track';
+    // Right-align timestamps on the header grid. Leave ink inside the keyboard
+    // ring and a real gutter before the duration, even for multi-hour recordings.
+    const duration=time(track.Length), durationW=Math.max(42,Math.ceil(advance(gr,duration,numeral))+2);
+    const durationX=x+w-12-durationW, titleW=Math.max(0,durationX-(x+40)-12);
     // This is a visible reading label, not an action. Do not draw a partial
     // label under a clipped row or change its hit area or playback callback.
     if(role&&w>=200&&r.h>=32&&top===y){
-        text(gr,title,playing?scale.trackStrong:scale.trackFace,C.text,x+40,y+1,w-106,18);
-        text(gr,role,F.small,playing?C.accent:C.secondary,x+40,y+18,w-106,15);
-    }else text(gr,title,playing?scale.trackStrong:scale.trackFace,C.text,x+40,y,w-106,row);
-    text(gr,time(track.Length),numeral,C.secondary,x+w-58,y,58,row,RIGHT);
+        text(gr,title,playing?scale.trackStrong:scale.trackFace,C.text,x+40,y+1,titleW,18);
+        text(gr,role,F.small,playing?C.accent:C.secondary,x+40,y+18,titleW,15);
+    }else text(gr,title,playing?scale.trackStrong:scale.trackFace,C.text,x+40,y,titleW,row);
+    text(gr,duration,numeral,C.secondary,durationX,y,durationW,row,RIGHT);
     targets.push(r);
 }
 
@@ -1163,7 +1236,7 @@ function playPlaylistTrack(i, expected=playlist[i], expectedIndex=playlistSnapsh
 const playingTrackFace=gdi.Font(D.faces.release,34,0);
 const playingCompactFace=gdi.Font(D.faces.release,25,0);
 
-function paintHeroCover(gr,art,label,x,y,s){
+function paintHeroCover(gr,art,label,x,y,s,year=''){
     if(s<24)return;
     if(art.state==='ready'&&art.image){
         gr.FillSolidRect(x,y,s,s,C.surface);
@@ -1174,6 +1247,7 @@ function paintHeroCover(gr,art,label,x,y,s){
     }
     gr.FillSolidRect(x,y,s,s,C.surface);
     const pad=Math.min(27,Math.max(7,Math.floor(s*.08))),content=s-pad*2;
+    if(art.state==='missing'){vacantSleeve(gr,label,year,'No cover found',x,y,s);return;}
     const status=art.state==='missing'?'No cover found':art.state==='error'?'Cover unavailable':'Looking for cover…';
     if(s>=170&&art.state!=='loading'){
         const ls=titleLines(gr,label,content,3,playingCompactFace),top=y+Math.floor(s/2-ls.length*16-3);
@@ -1198,13 +1272,16 @@ function paintNowPlaying(gr,v,h){
     const stacked=!roomy&&v.h>=300;
     const artworkSize=roomy?Math.floor(Math.min(496,v.w*.45,v.h-12)):
         stacked?Math.floor(Math.min(353,v.w,v.h-158)):v.h>=116&&v.w>=246?Math.floor(Math.min(148,v.w*.32,v.h-18)):0;
-    const side=artworkSize;
-    const left=roomy?v.x:stacked?v.x+(v.w-side)/2:v.x;
-    const top=roomy?v.y+(v.h-side)/2:stacked?v.y+Math.max(0,(v.h-side-151)/2):v.y+Math.max(0,(v.h-side)/2);
     const found=heroCandidates(h), release=found.coverTitle||'Untitled release';
+    const hero=artworkSize?heroArtwork(h,found.tries):null;
+    // Real sleeves can occupy the listening wall. A confirmed absent sleeve
+    // becomes a smaller catalogue slip alongside the recording, never a 500px void.
+    const missing=hero?.state==='missing',side=missing?Math.min(artworkSize,roomy?186:136):artworkSize;
+    const reserve=missing&&roomy?Math.min(216,Math.floor((v.w-side)*.26)):0;
+    const left=roomy?v.x+reserve:stacked?v.x+(v.w-side)/2:v.x;
+    const top=roomy?v.y+(v.h-side)/2:stacked?v.y+Math.max(0,(v.h-side-151)/2):v.y+Math.max(0,(v.h-side)/2);
     if(side){
-        const hero=heroArtwork(h,found.tries);
-        paintHeroCover(gr,hero,release,left,top,side);
+        paintHeroCover(gr,hero,release,left,top,side,get('date',h));
         if(hero.state==='error'&&side>=170)
             action(gr,'Retry cover',left+(side-112)/2,top+side-23,112,21,()=>{art.delete(heroKey(h));window.Repaint();},
                 {font:F.small,align:CENTER,id:'now-playing-retry-cover'});
@@ -1217,7 +1294,8 @@ function paintNowPlaying(gr,v,h){
     const size=18+lines.length*leading+(shortest?0:24)+26;
     const ty=stacked?top+side+9:v.y+Math.max(0,Math.floor((v.h-size)/2));
     const identity=found.several?discLabel(discCode(h))+' / '+(get('track',h)||'–'):'';
-    if(identity)text(gr,identity,F.small,C.secondary,tx,ty,tw,19,align);
+    const context=[get('date',h),identity].filter(Boolean).join('  ·  ');
+    if(context)text(gr,context,numeral,C.dim,tx,ty,tw,19,align);
     lines.forEach((line,i)=>text(gr,line,face,C.text,tx,ty+20+i*leading,tw,leading,align));
     const afterTitle=ty+20+lines.length*leading;
     if(!shortest)text(gr,get('artist',h)||'Unknown artist',F.title,C.secondary,tx,afterTitle,tw,22,align);
@@ -1229,7 +1307,7 @@ function paintNowPlaying(gr,v,h){
     const bw=Math.min(tw,Math.ceil(advance(gr,label,F.body))+20+keyW);
     const bx=align===CENTER?tx+(tw-bw)/2:tx-8;
     if(actionY+24<=v.y+v.h&&tw>=44){
-        action(gr,label,bx,actionY,bw,24,()=>openCurrentAlbum(h),{align,id:'open-now-album',keyHint:showKey?'Enter':''});
+        action(gr,label,bx,actionY,bw,24,()=>openCurrentAlbum(h),{align,id:'open-now-album',quietKey:true,rule:true,keyHint:showKey?'Enter':''});
         if(showKey)nowAlbumFrame={track:h,width:window.Width,height:window.Height};
     }
 }
@@ -1473,7 +1551,7 @@ function moveTab(back) {
 
 function on_paint(gr) {
     const w = window.Width, h = window.Height, p = w < 740 ? 22 : !inspector&&w>=1050?Math.round(w*.046):34;
-    queueFrame=null;albumTitleShortcut=null;nowAlbumFrame=null;
+    enqueueFrame=null;queueFrame=null;albumTitleShortcut=null;nowAlbumFrame=null;
     if(inspector&&infoIsFull()){
         targets=[];fx.begin();pending.clear();
         gr.FillSolidRect(0,0,w,h,C.background);
@@ -1506,7 +1584,8 @@ function on_paint(gr) {
     const roomForRail=!!a&&h-top>=72,shortShelf=h-top<154;
     const twinInRail=roomForRail&&twinFocus&&(shortShelf||!sleeveEditionVisible(gr,a,measure,h-top));
     const focusRail=roomForRail?(twinInRail?(measure<500?43:28):shortShelf?26:0):0;
-    const v={x:p+Math.floor((available-measure)/2),y:top,w:measure,h:Math.max(1,h-top-focusRail),keepCaptionWhole:twinInRail};
+    const queueStrip=page==='album'&&!inspector&&measure>=240&&h-top>=146?34:0;
+    const v={x:p+Math.floor((available-measure)/2),y:top,w:measure,h:Math.max(1,h-top-focusRail-queueStrip),queueStrip,keepCaptionWhole:twinInRail};
     viewport = v;
     if (page === 'library') {
         paintLibrary(gr,v);
@@ -1620,6 +1699,7 @@ function on_paint(gr) {
         if(hasShelf)control('locate-listening-release',label,main-p+8-affordance,51,F.small,false,
             ()=>beginShelfInspection(drawn),{height:24,width:affordance});
     }
+    if(queueStrip)paintQueueStrip(gr,v,main,h);
     if(focusRail){
         const railY=h-focusRail;
         gr.FillSolidRect(0,railY,main,focusRail,C.background);
@@ -1667,6 +1747,7 @@ function on_focus(focused) {
     panelFocused=focused;nowAlbumFrame=null;
     if(!focused){
         // Our modal borrows focus without closing Info.
+        queuePress=false;
         if(!nativeInputDepth)infoTabOrigin=null;
         pressed=null;enterLatched=false;escapeLatched=false;paneLatched=false;spaceLatched=false;
     }
@@ -1679,7 +1760,13 @@ function on_mouse_lbtn_down(x,y) {
     if(inspector&&!infoIsFull()&&target?.id!=='nav-inspector'){
         if(queueAt(x,y)||target?.id.startsWith('queue-'))queueKeys=true;
         else {queueKeys=false;keyboardGrid=false;}
-    }else if(!inspector&&target?.id!=='nav-inspector')keyboardGrid=false;
+    }else if(!inspector&&target?.id!=='nav-inspector'){
+        // Listening is a temporary destination. Keep the album's keyboard
+        // cursor in its return snapshot when the navigation bar is clicked.
+        const retainsTrack=page==='album'&&selectedTrack>=0&&
+            (target?.id==='nav-playing'||target?.id==='queue-selected');
+        if(!retainsTrack)keyboardGrid=false;
+    }
     window.Repaint();
 }
 function on_mouse_lbtn_up(x,y) {
@@ -1753,6 +1840,7 @@ function canOpenFocusedRelease() {
         &&shelfFrame.view===libraryView&&shelfTargetInView();
 }
 function on_key_up(key) {
+    if(!nativeInputDepth&&key===81&&queuePress){queuePress=false;return true;}
     if(nativeInputDepth){
         if(key===13||key===27||key===32)modalKeys?.released.add(key);
         return false;
@@ -1774,6 +1862,11 @@ function on_key_down(key){
     if(key===9&&!ctrl&&!alt)return moveTab(shift);
     if(key===70&&ctrl&&!shift&&!alt){search('keyboard');return true;}
     if(ctrl||shift||alt)return false;
+    if(key===81&&page==='album'&&!inspector&&!tabControl){
+        if(queuePress)return true;
+        if(!enqueuePaintedTrack(enqueueFrame))return false;
+        queuePress=true;return true;
+    }
     // F6 takes the reader to the queue without arming any playback. In a
     // split window another F6 returns keyboard control to the main pane.
     if(key===117){
@@ -1901,7 +1994,7 @@ function on_notify_data(name) {
     if(inspector)showInspector(false);
     go(page==='playing'?backPage:'playing');
 }
-function on_size() { nowAlbumFrame=null;tabFrame=null;window.Repaint(); }
+function on_size() { enqueueFrame=null;nowAlbumFrame=null;tabFrame=null;window.Repaint(); }
 function refreshPlaybackPresentation() {
     nowAlbumFrame=null;
     // The uncovered Library's painted Tab stops do not depend on the playing track.
