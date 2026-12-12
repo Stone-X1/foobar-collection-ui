@@ -87,8 +87,12 @@ function on_paint(gr) {
         // Leave at least 9 px of air around the native progress and volume hosts.
         text(gr,time(pos),numeral,C.secondary,Math.max(2,seekX-39),53,Math.min(32,seekX-4),21,RIGHT);
         text(gr,len?time(len):'—',numeral,C.dim,seekEnd+8,53,36,21);
-        text(gr,'Volume',F.small,C.dim,volumeX,37,48,17);
-        text(gr,Math.round(fb.Volume)+' dB',F.small,C.secondary,volumeX+48,37,volumeW-48,17,RIGHT);
+        // Reserve space for '-100 dB' even when the value changes while dragging.
+        // Shorten the caption, never the level or the native slider.
+        const shortLabel=volumeW-48<50;
+        const labelW=shortLabel?30:48;
+        text(gr,shortLabel?'Vol.':'Volume',F.small,C.dim,volumeX,37,labelW,17);
+        text(gr,Math.round(fb.Volume)+' dB',F.small,C.secondary,volumeX+labelW,37,volumeW-labelW,17,RIGHT);
     }else{
         const metaW=Math.max(18,seekX-p-114);
         buttons.push({id:'now-playing',x:p,y:14,w:Math.max(50,62+metaW),h:51});

@@ -4,16 +4,17 @@ Browse records by their sleeves, open an album to move through its discs, or ins
 
 ![Synthetic rendering of the album panel after the selection moves to disc 3](docs/demo/album-disc-navigation.svg)
 
-*Generated from the public panel's drawing calls, not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
+*Archived public drawing-call example (before the Listening Desk changes), not a foobar2000 screenshot.* On the fictional album **A Winter Page**, Right moves the outline from disc 1 to the first track of disc 3 without playing it. The album deliberately has no artwork. This view excludes the transport, native sliders and window chrome.
 
 ## Try the interaction model without a music library
 
-From a checkout, with Node.js 22 or newer and Python 3:
+From the repository root on macOS, with Node.js 22 or newer and Python 3:
 
 ```sh
-npm test
-npm run build
+env -u SKIN_ROOT npm run check
 ```
+
+`check` tests the panels and builds the ZIP. Render the SVG separately below. `env -u` unsets `SKIN_ROOT` for one command: otherwise the tests can load another skin while the build packages this checkout and the demo refuses to run.
 
 No npm packages, audio files, or running player are needed. The [keyboard tests](tests/keyboard.test.cjs) send keys to two panels backed by a [fictional library](tests/host.cjs). They exercise these distinctions:
 
@@ -21,14 +22,17 @@ No npm packages, audio files, or running player are needed. The [keyboard tests]
 | --- | --- | --- |
 | Cover shelf | Right, then Down | Move one sleeve to the right and one row down; don't start playback. |
 | Open album | Left or Right | Jump between actual disc labels, even if they're numbered 1, 3 and 10. Up and Down stay within the track list. |
+| Selected album track | Q or **Queue track** | Add the selected recording without playing it. A held key does not add twice. |
+| Album → Now Playing | Esc | Return to the album, the selected recording and its scroll position. |
 | Shelf, then Info | F6, Down, Esc | Scroll the queue, then return to the same selected sleeve. |
 | Transport | Press Previous, release over Next | Neither command fires: a click must end on the button where it began. |
 
-To regenerate the illustration against the same public skin and fixture:
+**Queue support:** Info (F6) can show the queue with `GetPlaybackQueueHandles` alone. If the host cannot read it, Info shows **Queue unavailable**, not an empty list. Q and **Queue track** also need `AddItemToPlaybackQueue`; the panel checks the queue before it attempts a write. “Added to queue” requires an observed increase for that recording; “Check queue in Info” means the request was not confirmed and is not automatically retried. Physical key handling and native queue timing have not been verified for this candidate.
+
+To render the same fictional scene against the current checkout:
 
 ```sh
-node tools/render-demo.cjs > ../collection-album-demo.svg
-cmp ../collection-album-demo.svg docs/demo/album-disc-navigation.svg
+env -u SKIN_ROOT node tools/render-demo.cjs > ../collection-album-demo.svg
 ```
 
 The recorder presses Right, checks the selected disc and verifies that navigation did not play or write anything. It translates the resulting JS panel drawing calls to SVG; font measurement, clipping and rasterisation are approximations. No native screenshot is included, and the fixture cannot establish real focus, input-method or accessibility behaviour.
@@ -49,4 +53,4 @@ Collection groups records by artist, album title, date and edition metadata. Two
 - **Palette and typography:** edit [design.json](skin/design.json), then run `npm run sync-design` to regenerate the JS tokens.
 - **Library, discs and queue:** [browser.js](skin/js/browser.js). **Current track and transport:** [now_playing.js](skin/js/now_playing.js).
 
-Run `npm run check` before submitting changes. The build emits a reproducible ZIP and [per-file hashes](tools/build.py) in `dist/build-receipt.json`. See [Contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and [provenance](PROVENANCE.md). The original skin and tools are [MIT licensed](LICENSE); third-party components retain their own terms.
+Run `env -u SKIN_ROOT npm run check` before submitting changes. The build emits a reproducible ZIP and [per-file hashes](tools/build.py) in `dist/build-receipt.json`. See [Contributing](CONTRIBUTING.md), the [changelog](CHANGELOG.md) and [provenance](PROVENANCE.md). The original skin and tools are [MIT licensed](LICENSE); third-party components retain their own terms.
