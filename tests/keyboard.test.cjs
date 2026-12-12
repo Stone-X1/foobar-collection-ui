@@ -138,3 +138,34 @@ test('unavailable host, stale hits, and uncertain writes do not play or silently
  paint();f.click('queue-selected');A.equal(q('queueReceipt.status'),'unconfirmed');A.equal(n,1);
  A.equal(f.state.plays+f.state.writes,0);
 });
+
+test('volume readout fits above the native slider across compact widths without changing gain',()=>{
+  const {c,paint,state}=create(320,88,'now_playing');
+  let level, label, value;
+  // Expose the same read-only dependency consumed by the transport.
+  Object.defineProperty(c.fb,'Volume',{get:()=>level,set:()=>A.fail('unexpected volume write')});
+  c.gr.GdiDrawText=(text,font,color,x,y,w,h)=>{
+    const box={x,y,w,h,ink:c.gr.CalcTextWidth(text,font)};
+    if(text==='Volume'||text==='Vol.')label=box;
+    if(text===Math.round(level)+' dB')value=box;
+  };
+  for(let width=320;width<=560;width++){
+    c.window.Width=width;
+    c.on_size();
+    const d=width-320;
+    const span=84+Math.floor(d*2/15);
+    const right=width-14-Math.floor(d/24);
+    for(level of [-100,-99.6,-32.125,0]){
+      label=value=null;
+      paint();
+      const at=width+' px, '+level+' dB';
+      A.ok(label&&value,at);
+      A.equal(label.x,right-span,at);
+      A.equal(value.x+value.w,right,at);
+      A.ok(label.x+label.w<=value.x&&value.y+value.h<=55,at);
+      A.ok(label.ink<=label.w&&value.ink<=value.w,at);
+      A.ok(value.x+value.w-value.ink-(label.x+label.ink)>=4,at);
+    }
+  }
+  A.equal(state.plays+state.writes,0);
+});
