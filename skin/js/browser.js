@@ -398,14 +398,15 @@ function enqueuePaintedTrack(frame) {
         typeof plman.AddItemToPlaybackQueue!=='function')return false;
     const i=exactAlbumTrack(frame.album,frame.index);
     if(i<0||i!==selectedTrack)return false;
-    const handle=album.tracks[i], count=()=>queueHandles().filter(x=>x.Compare(handle)).length;
+    const handle=album.tracks[i], count=()=>queueHandles()?.filter(x=>x.Compare(handle)).length;
     // An attempted queue write is never retried on uncertain readback.
-    let before;
-    try {before=count();}catch(_){queueReceipt={handle,status:'unavailable'};window.Repaint();return true;}
-    try {
-        plman.AddItemToPlaybackQueue(handle);
-        queueReceipt={handle,status:count()>before?'added':'unconfirmed'};
-    }catch(_){queueReceipt={handle,status:'unconfirmed'};}
+    const before=count();
+    if(before===undefined){queueReceipt={handle,status:'unavailable'};window.Repaint();return true;}
+    queueReceipt={handle,status:'unconfirmed'};
+    try {plman.AddItemToPlaybackQueue(handle);}
+    catch(_){window.Repaint();return true;}
+    const after=count();
+    if(after!==undefined&&after>before)queueReceipt={handle,status:'added'};
     window.Repaint();return true;
 }
 function paintQueueStrip(gr,v,main,h) {
@@ -492,8 +493,7 @@ function go(next) {
     enqueueFrame=null;
     if(!(page==='album'&&next==='playing')){
         if(page==='playing'&&next==='album'&&queueReceipt?.status==='added'){
-            try{if(!queueHandles().some(h=>h.Compare(queueReceipt.handle)))queueReceipt=null;}
-            catch(_){queueReceipt=null;}
+            if(!queueHandles()?.some(h=>h.Compare(queueReceipt.handle)))queueReceipt=null;
         }else queueReceipt=null;
     }
     infoShelf=null;
@@ -918,18 +918,18 @@ function sleeveScroll(layout,h){
     }
     return clamp(scroll,0,Math.max(0,height-h));
 }
-function sleeveEditionVisible(gr,release,w,h){
-    const layout=sleeveLayout(w,true);
+function sleeveCaptionVisible(gr,release,w,h,edition,withEditions){
+    const layout=sleeveLayout(w,withEditions);
     const rowTop=Math.floor(selected/layout.cols)*layout.stride-sleeveScroll(layout,h);
     const lines=titleWidth===layout.cell&&libraryTitles.has(release.key)?libraryTitles.get(release.key):
         titleLines(gr,release.title,layout.cell,2,F.title);
     const badgeTop=rowTop+layout.cell+10+lines.length*18+17;
-    return badgeTop>=0&&badgeTop+17<=h;
+    return rowTop+layout.cell+8>=0&&badgeTop+(edition?17:0)<=h;
 }
 function paintLibrary(gr, v) {
     if(libraryView==='index')return paintIndex(gr,v);
     const {x,y,w,h}=v;
-    const withEditions=visible.some(a=>editionTwinKeys.has(a.key));
+    const withEditions=v.withEditions;
     const layout=sleeveLayout(w,withEditions),{gap,cols,cell,stride}=layout;
     if(titleWidth!==cell){titleWidth=cell;libraryTitles.clear();}
     const editionMap=withEditions?editionLabels(gr,cell):null;
@@ -967,6 +967,7 @@ function paintLibrary(gr, v) {
         const clipTop = Math.max(y,top);
         const card = {id,x:left,y:clipTop,w:cell,h:Math.max(0,Math.min(top+cell+(badge?81:62),y+h)-clipTop),
             run:()=>openShelfEntry(a),context:a.handles};
+        if(card.h<24)continue;
         targets.push(card);
         const hot = pointer && rectHit(card,pointer.x,pointer.y);
         const level = fx.value(id,pressed===id && hot ? 1 : hot ? 0.6 : 0);
@@ -1344,11 +1345,27 @@ function infoIsFull() {
 }
 function queueOwnsKeys(){return inspector&&(queueKeys||infoIsFull());}
 function mainPaneFocused(){return panelFocused&&!queueOwnsKeys()&&!tabControl;}
-function queueHandles(){const list=plman.GetPlaybackQueueHandles();return Array.from({length:list.Count},(_,i)=>list.Item(i));}
+// Only a successful read can establish that the queue is empty.
+let queueUnavailable=false;
+function queueHandles(){
+    if(typeof plman.GetPlaybackQueueHandles!=='function')return null;
+    try{
+        const list=plman.GetPlaybackQueueHandles(),n=list?.Count;
+        if(!Number.isSafeInteger(n)||n<0)return null;
+        const items=[];
+        for(let i=0;i<n;i++){
+            const item=list.Item(i);
+            if(typeof item?.Compare!=='function')return null;
+            items.push(item);
+        }
+        return items;
+    }catch(_){return null;}
+}
 function sameRecording(a,b){return !!(a&&b&&a.Compare(b));}
 function refreshQueue(){
-    const next=queueHandles();
-    if(next.length===queueSeen.length&&next.every((h,i)=>sameRecording(h,queueSeen[i])))return false;
+    const snapshot=queueHandles(),unavailable=snapshot===null,next=snapshot??[];
+    if(queueUnavailable===unavailable&&next.length===queueSeen.length&&next.every((h,i)=>sameRecording(h,queueSeen[i])))return false;
+    queueUnavailable=unavailable;
     // At the top the listener is following the live head, not the old
     // first recording. Preserve the scroll anchor only when browsing below it.
     const first=queueTop>0?queueSeen[queueTop]:null;
@@ -1493,6 +1510,10 @@ function paintInspector(gr,x,y,w,h,current,full=false) {
     if(rows===0)queueTop=0;
     queueFrame={x,right:x+w,top:listTop,bottom:y+h,rows,row};
     if((full&&rows===0)||head+21>y+h)return;
+    if(queueUnavailable){
+        text(gr,'Queue unavailable',F.body,C.secondary,x+pad,head,inner,21);
+        return;
+    }
     const shown=Math.min(n-queueTop,rows);
     const heading=n&&shown?'QUEUE  '+(queueTop+1)+'–'+(queueTop+shown)+' / '+n:n?'QUEUE  ·  '+n:'PLAYBACK QUEUE';
     const controls=[];
@@ -1574,9 +1595,9 @@ function on_paint(gr) {
         action(gr,back,8,7,138,30,()=>showInspector(false),{id:'nav-inspector',nav:true,active:true});
         paintInspector(gr,0,42,w,Math.max(0,h-42),(fb.IsPlaying||fb.IsPaused)?fb.GetNowPlaying():null,true);
         if(queueFrame?.rows===0&&h>=37){
-            const status=queueSeen.length?queueSeen.length+' queued':'Queue empty', sw=w-160;
+            const status=queueUnavailable?'Queue unavailable':queueSeen.length?queueSeen.length+' queued':'Queue empty', sw=w-160;
             if(advance(gr,status,F.small)<=sw)text(gr,status,F.small,C.secondary,144,7,sw,30,RIGHT);
-        }else if(panelFocused&&queueFrame?.rows>0&&w>=282){
+        }else if(!queueUnavailable&&panelFocused&&queueFrame?.rows>0&&w>=282){
             text(gr,'↑↓ Scroll · Esc Close',F.small,C.dim,144,7,w-160,30,RIGHT);
         }
         paintTabFocus(gr);fx.end();return;
@@ -1595,12 +1616,20 @@ function on_paint(gr) {
     // actual edition, not just the title. Keep this in the focus rail even if
     // the card's normal caption is below the fold or the wall reflows.
     const a=page==='library'&&libraryView==='sleeves'?visible[selected]:null;
-    const twinFocus=!!a&&keyboardGrid&&mainPaneFocused()&&editionTwinKeys.has(a.key);
-    const roomForRail=!!a&&h-top>=72,shortShelf=h-top<154;
-    const twinInRail=roomForRail&&twinFocus&&(shortShelf||!sleeveEditionVisible(gr,a,measure,h-top));
-    const focusRail=roomForRail?(twinInRail?(measure<500?43:28):shortShelf?26:0):0;
+    const withEditions=!!a&&visible.some(item=>editionTwinKeys.has(item.key));
+    const twin=!!a&&editionTwinKeys.has(a.key);
+    // Reserve space only for a focused sleeve whose full caption will not fit.
+    const shelfHeight=Math.max(0,h-top);
+    const cropped=a&&keyboardGrid&&mainPaneFocused()&&shelfHeight>=24&&
+        !sleeveCaptionVisible(gr,a,measure,h-top,twin,withEditions);
+    const twinInRail=cropped&&twin;
+    const stackBadge=twinInRail&&measure<500&&shelfHeight>=43;
+    const focusRail=Math.min(shelfHeight,twinInRail?(stackBadge?43:28):cropped?26:0);
+    // Below one ring plus its caption, present the selected item as a single
+    // text row instead. Keep the grid geometry for arrow keys, not pointer hits.
+    const textOnly=focusRail&&shelfHeight-focusRail<24;
     const queueStrip=page==='album'&&!inspector&&measure>=240&&h-top>=146?34:0;
-    const v={x:p+Math.floor((available-measure)/2),y:top,w:measure,h:Math.max(1,h-top-focusRail-queueStrip),queueStrip,keepCaptionWhole:twinInRail};
+    const v={x:p+Math.floor((available-measure)/2),y:top,w:measure,h:Math.max(1,shelfHeight-(textOnly?0:focusRail)-queueStrip),queueStrip,withEditions,keepCaptionWhole:cropped};
     viewport = v;
     if (page === 'library') {
         paintLibrary(gr,v);
@@ -1715,25 +1744,28 @@ function on_paint(gr) {
             ()=>beginShelfInspection(drawn),{height:24,width:affordance});
     }
     if(queueStrip)paintQueueStrip(gr,v,main,h);
-    if(focusRail){
-        const railY=h-focusRail;
-        gr.FillSolidRect(0,railY,main,focusRail,C.background);
+    if(focusRail&&(!textOnly||canOpenFocusedRelease())){
+        const railY=textOnly?top+Math.floor((shelfHeight-focusRail)/2):h-focusRail;
+        if(textOnly)targets=targets.filter(t=>!t.id.startsWith('album:'));
+        gr.FillSolidRect(0,textOnly?top:railY,main,textOnly?shelfHeight:focusRail,C.background);
         if(canOpenFocusedRelease()){
             const keyW=Math.ceil(advance(gr,'Enter',F.small))+4;
-            const name=a?.title||'Untitled release',ident=Math.max(1,v.w-keyW-12);
+            const ident=Math.max(1,v.w-keyW-12);
+            const credit=width=>queueCredit(gr,a.artist,a.title,width);
             gr.FillSolidRect(v.x,railY,v.w,1,C.separator);
             if(twinInRail){
-                const stacked=focusRail>28,editionW=stacked?ident:Math.floor(ident*.47);
+                const stacked=stackBadge,editionW=stacked?ident:Math.floor(ident*.47);
                 // Fit the sibling labels as a set at the right width so the
                 // part which distinguishes them (or the stable item number)
                 // remains visible, rather than truncating the shared prefix.
                 const badge=editionLabels(gr,editionW).get(a.key);
-                text(gr,name,F.small,C.text,v.x,railY+1,stacked?v.w:ident-editionW-12,stacked?21:27);
+                const width=stacked?v.w:ident-editionW-12;
+                text(gr,credit(width),F.small,C.text,v.x,railY+1,width,stacked?20:focusRail-1);
                 if(badge)text(gr,badge,F.small,C.secondary,stacked?v.x:v.x+ident-editionW,
-                    railY+(stacked?21:1),editionW,stacked?20:27,stacked?LEFT:RIGHT);
-                text(gr,'Enter',F.small,C.accent,v.x+v.w-keyW,railY+(stacked?21:1),keyW,stacked?20:27,RIGHT);
+                    railY+(stacked?21:1),editionW,stacked?20:focusRail-1,stacked?LEFT:RIGHT);
+                text(gr,'Enter',F.small,C.accent,v.x+v.w-keyW,railY+(stacked?21:1),keyW,stacked?20:focusRail-1,RIGHT);
             }else{
-                text(gr,name,F.small,C.text,v.x,railY+1,ident,focusRail-1);
+                text(gr,credit(ident),F.small,C.text,v.x,railY+1,ident,focusRail-1);
                 text(gr,'Enter',F.small,C.accent,v.x+v.w-keyW,railY+1,keyW,focusRail-1,RIGHT);
             }
         }
@@ -1799,11 +1831,19 @@ function on_mouse_rbtn_up(x,y) {
     if (!target || !target.context) return false;
     nativeContext(x,y,target.context); return true;
 }
+// A release gesture belongs to one painted layout, even if the same play
+// button returns under the pointer after a resize or scroll.
+function invalidateSleeveHits(){
+    if(page!=='library'||libraryView!=='sleeves')return;
+    if(pressed?.startsWith('album:'))pressed=null;
+    targets=targets.filter(t=>!t.id.startsWith('album:'));
+    shelfFrame=null;
+}
 function scrollBy(delta) {
     pageEntered=0;
     if(page==='library'){
         const next=clamp(libraryScroll+delta,0,Math.max(0,totalHeight-viewport.h));
-        if(next!==libraryScroll)infoShelf=null;
+        if(next!==libraryScroll){infoShelf=null;invalidateSleeveHits();}
         libraryScroll=next;
     }else pageScroll = clamp(pageScroll + delta,0,Math.max(0,totalHeight-(trackArea ? trackArea.h : viewport.h)));
     window.Repaint();
@@ -2009,7 +2049,7 @@ function on_notify_data(name) {
     if(inspector)showInspector(false);
     go(page==='playing'?backPage:'playing');
 }
-function on_size() { enqueueFrame=null;nowAlbumFrame=null;tabFrame=null;window.Repaint(); }
+function on_size() { invalidateSleeveHits();enqueueFrame=null;nowAlbumFrame=null;tabFrame=null;window.Repaint(); }
 function refreshPlaybackPresentation() {
     nowAlbumFrame=null;
     // The uncovered Library's painted Tab stops do not depend on the playing track.

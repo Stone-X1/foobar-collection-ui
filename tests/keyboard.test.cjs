@@ -157,6 +157,61 @@ test('unavailable host, stale hits, and uncertain writes do not play or silently
  A.equal(f.state.plays+f.state.writes,0);
 });
 
+for(const read of [false,true])for(const write of [false,true]){
+ test('Info and Q use queue capabilities independently: read='+read+', write='+write,()=>{
+  for(const w of [430,1120]){
+   const f=listeningFixture(w,540),{c,q,state,tap}=f,ink=[];
+   if(!read)delete c.plman.GetPlaybackQueueHandles;
+   if(write)c.plman.AddItemToPlaybackQueue=t=>state.queue.push(t);
+   state.queue.push(c.handles[0]);f.findAlbum();
+   A.equal(q('!!enqueueFrame'),read&&write);A.equal(tap(81),read&&write);
+   c.gr.GdiDrawText=s=>ink.push(s);
+   A.ok(tap(117));A.equal(q('inspector'),true);
+   A.equal(ink.includes('Queue unavailable'),!read);
+   A.equal(q('queueSeen.length'),read?(write?2:1):0);
+   A.ok(!ink.some(s=>/queue (is )?empty/i.test(s)));
+   if(!read)A.ok(!ink.some(s=>s.includes('Scroll')));
+   A.ok(tap(27));A.equal(q('page'),'album');
+   A.equal(state.queue.length,read&&write?2:1);A.equal(state.writes+state.plays,0);
+  }
+ });
+}
+test('Info distinguishes unavailable, empty and recovered snapshots, even with no rows',()=>{
+ const {c,q,tap,state,paint}=create(320,105),ink=[];
+ c.gr.GdiDrawText=s=>ink.push(s);
+ const read=c.plman.GetPlaybackQueueHandles;
+ delete c.plman.GetPlaybackQueueHandles;
+ tap(117);A.ok(ink.includes('Queue unavailable'));A.ok(!ink.includes('Queue empty'));
+ const update=()=>{ink.length=0;c.on_playback_new_track();paint();};
+ c.plman.GetPlaybackQueueHandles=read;state.queue=[];update();A.ok(ink.includes('Queue empty'));
+ c.window.Height=530;c.on_size();state.queue=c.handles.slice(0,25);update();
+ A.ok(ink.includes('Prelude'));tap(40);A.equal(q('queueTop'),1);
+ c.plman.GetPlaybackQueueHandles=()=>{throw Error('read failed');};update();
+ A.ok(ink.includes('Queue unavailable'));A.equal(q('queueSeen.length'),0);
+ A.ok(!ink.some(s=>/empty|Prelude|Earlier|Later/i.test(s)));
+ c.plman.GetPlaybackQueueHandles=read;update();A.ok(ink.includes('Prelude'));
+ A.ok(!ink.includes('Queue unavailable'));A.equal(state.writes+state.plays,0);
+});
+test('an unreadable queue prevents writes; failed readback never retries or confirms',()=>{
+ const f=listeningFixture(430,540),{c,q,tap,state}=f;
+ const read=c.plman.GetPlaybackQueueHandles,fail=()=>{throw Error('read failed');};
+ c.plman.AddItemToPlaybackQueue=h=>{state.queue.push(h);c.plman.GetPlaybackQueueHandles=fail;};
+ f.findAlbum();
+ for(const broken of [fail,()=>({}),()=>({Count:1,Item:()=>null})]){
+  c.plman.GetPlaybackQueueHandles=broken;tap(81);
+  A.equal(state.queue.length,0);A.equal(q('queueReceipt.status'),'unavailable');
+ }
+ c.plman.GetPlaybackQueueHandles=read;tap(81);A.equal(q('queueReceipt.status'),'unconfirmed');
+ tap(117);tap(27);A.equal(state.queue.length,1);A.equal(state.writes+state.plays,0);
+});
+
+test('queue read guards do not swallow unrelated comparison errors',()=>{
+ const f=listeningFixture(430,540),{c,tap,state}=f;
+ c.plman.AddItemToPlaybackQueue=h=>state.queue.push(h);
+ state.queue=[{Compare(){throw Error('comparison failed');}}];
+ f.findAlbum();A.throws(()=>tap(81),/comparison failed/);A.equal(state.queue.length,1);
+});
+
 test('volume readout fits above the native slider across compact widths without changing gain',()=>{
   const {c,paint,state}=create(320,88,'now_playing');
   let level, label, value;
@@ -187,3 +242,137 @@ test('volume readout fits above the native slider across compact widths without 
   }
   A.equal(state.plays+state.writes,0);
 });
+
+for (const [width,height] of [[375,240],[430,355],[1120,300]]) {
+ test('cropped keyboard focus identifies artist and album at '+width,()=>{
+  const {c,q,tap,state}=create(width,height),labels=[];
+  const shelf=q('viewport.h');
+  c.gr.GdiDrawText=(s,f,color,x,y,w,h)=>{if(y>=height-26&&y+h<=height)labels.push({s,x,w});};
+  tap(39);
+  const artist=q('visible[selected].artist'),title=q('visible[selected].title');
+  const credit=labels.find(row=>row.s.includes(artist)&&row.s.includes(title));
+  const key=labels.find(row=>row.s==='Enter');
+  A.ok(credit&&key&&credit.x+credit.w<=key.x);
+  A.equal(q('viewport.h'),shelf-26);
+  tap(13);
+  A.equal(q('album.title'),title);
+  A.equal(state.plays+state.writes,0);
+ });
+}
+test('a fully visible first row needs no duplicate footer',()=>{
+ const {q,tap}=create(430,620),height=q('viewport.h');
+ tap(39);
+ A.equal(q('viewport.h'),height);
+});
+
+for(const [w,h] of [[375,240],[1120,300]]){
+ test('a clipped edition still shows its year and artist at '+w,()=>{
+  const {c,q,paint,tap,state}=create(w,h),labels=[];
+  q("library=[library[0],{...library[0],key:'alternate',date:'1980'}];applyFilter(true)");
+  paint();
+  c.gr.GdiDrawText=(s,f,color,x,y,width,height)=>{if(y>=h-43&&y+height<=h)labels.push(s);};
+  tap(39);
+  A.ok(labels.some(s=>s.includes(q('visible[selected].artist'))&&s.includes(q('visible[selected].title'))));
+  A.ok(labels.some(s=>s.includes(q('visible[selected].date'))));
+  A.ok(labels.includes('Enter'));
+  A.equal(state.plays+state.writes,0);
+ });
+}
+
+function editionPair(w,h) {
+ const host=create(w,h),{c,q,paint}=host;
+ const a=[{...c.handles[0],date:'1980'},{...c.handles[9],album:c.handles[0].album,date:'1981'}];
+ c.fb.GetLibraryItems=()=>({a,Count:a.length,Item:i=>a[i]});
+ q('rebuildLibrary();applyFilter(true)');paint();
+ return host;
+}
+for(const w of [320,543,544,608,609]){
+ test('short shelf identifies the same release Enter opens at '+w,()=>{
+  for(const twin of [false,true]){
+   const top=w<609?157:127;
+   const {c,q,tap,paint,state}=(twin?editionPair:create)(w,top+72);
+   let ink=[];
+   c.gr.GdiDrawText=(s,f,color,x,y,width,height)=>{
+    if(y>=top&&y+height<=c.window.Height&&c.gr.CalcTextWidth(s,f)<=width)ink.push(s);
+   };
+   tap(39);
+   const selected=q('visible[selected]');
+   for(const h of [72,71,67,66,52,51,50,49,43,42,28,27,26,25,24]){
+    c.window.Height=top+h;c.on_size();ink=[];paint();
+    const note=w+' x '+(top+h)+' / '+ink.join(' | ');
+    A.ok(q('canOpenFocusedRelease()')&&ink.includes('Enter'),note);
+    A.ok(ink.some(s=>s.includes(selected.artist.slice(0,3))&&s.includes(selected.title.slice(0,3))),note);
+    if(twin)A.ok(ink.some(s=>s.includes(selected.date)),note);
+    A.equal(q('targetAt(viewport.x+1,window.Height-3)'),null,note);
+   }
+   tap(13); A.equal(q('album?.key'),selected.key);
+   A.equal(state.plays+state.writes,0);
+  }
+ });
+}
+test('under the focus minimum Enter waits for a readable frame without losing the album',()=>{
+ const {q,c,tap,paint,state}=editionPair(543,180);
+ tap(39);const key=q('visible[selected].key');
+ A.ok(!q('canOpenFocusedRelease()'));tap(13);A.equal(q('page'),'library');
+ c.window.Height=181;c.on_size();paint();
+ A.ok(q('canOpenFocusedRelease()'));tap(13);
+ A.equal(q('album?.key'),key);A.equal(state.writes+state.plays,0);
+});
+
+test('a text-only keyboard row never activates a hidden cover and gives back pointer browsing',()=>{
+ const {q,c,tap,paint,state}=create(430,181);
+ tap(39);const key=q('visible[selected].key');
+ A.equal(q("targets.some(t=>t.id.startsWith('album:'))"),false);
+ c.on_mouse_lbtn_down(40,165);c.on_mouse_lbtn_up(40,165);paint();
+ A.equal(q('page'),'library');A.equal(q('visible[selected].key'),key);
+ c.on_mouse_move(41,165);paint();
+ A.ok(q("targetAt(41,165)?.id.startsWith('album:')"));
+ A.equal(state.plays+state.writes,0);
+});
+
+test('sleeves: Alt is unclaimed and repeated Enter cannot skip a reveal or start playback',()=>{
+ const {q,c,tap,paint,state}=editionPair(543,228);
+ tap(39);const key=q('visible[selected].key');
+ state.keys.add(18);
+ try{A.equal(tap(13),false);A.equal(tap(37),false);}finally{state.keys.delete(18);}
+ A.equal(q('page'),'library');A.equal(q('visible[selected].key'),key);
+ // A resize before paint invalidates the old focus. A held key is one gesture.
+ c.window.Height=181;c.on_size();
+ const hold=()=>{A.equal(c.on_key_down(13),true);paint();A.equal(c.on_key_down(13),true);paint();c.on_key_up(13);};
+ hold();A.equal(q('page'),'library');A.ok(q('canOpenFocusedRelease()'));
+ hold();A.equal(q('album?.key'),key);A.equal(q('page'),'album');
+ tap(27);A.equal(q('visible[selected].key'),key);
+ A.equal(state.plays+state.writes,0);
+});
+
+test('sleeves: a sub-minimum fragment is inert; a real pointer hit after resize opens its own release',()=>{
+ const {q,c,tap,paint,state}=create(430,180);
+ const x=q('viewport.x+5'),y=q('viewport.y+5');
+ const click=()=>{c.on_mouse_lbtn_down(x,y);paint();c.on_mouse_lbtn_up(x,y);paint();};
+ tap(39);click();A.equal(q('page'),'library');
+ c.window.Height=181;c.on_size();paint();tap(39);
+ click();A.equal(q('page'),'library'); // Hidden at press, visible after repaint.
+ c.on_mouse_move(x,y);paint();
+ const key=q('visible[0].key');
+ A.equal(q('targetAt('+x+','+y+').id'),'album:'+key);
+ click();A.equal(q('page'),'album');A.equal(q('album.key'),key);
+ A.equal(state.plays+state.writes,0);
+});
+
+for(const change of ['scroll','resize','none']){
+ test('sleeves: only a stable layout accepts a play hit; layout change: '+change,()=>{
+  const {q,c,tap,paint,state}=create(430,650);
+  tap(39);
+  const t=q("targets.find(t=>t.id.endsWith(':play'))"),x=t.x+t.w/2,y=t.y+t.h/2;
+  A.equal(q('targetAt('+x+','+y+').id'),t.id);
+  const existing=q('new FbMetadbHandleList(visible[selected].handles)');
+  c.plman.GetPlaylistItems=()=>existing;
+  c.on_mouse_move(x,y);paint();c.on_mouse_lbtn_down(x,y);
+  if(change==='resize'){c.window.Width=810;c.on_size();}
+  else if(change==='scroll')c.on_mouse_scroll(-350,x,y);
+  else paint();
+  c.on_mouse_lbtn_up(x,y);paint();
+  A.equal(state.plays,change==='none'?1:0);A.equal(state.writes,0);
+  A.equal(q('page'),'library');
+ });
+}
