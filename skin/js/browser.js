@@ -1270,8 +1270,11 @@ function paintNowPlaying(gr,v,h){
     }
     const roomy=v.w>=704&&v.h>=249;
     const stacked=!roomy&&v.h>=300;
+    const title=String(get('title',h)||'Untitled track');
+    const stackedLines=stacked?titleLines(gr,title,v.w,3,playingCompactFace):[];
+    const extra=Math.max(0,stackedLines.length-2)*31;
     const artworkSize=roomy?Math.floor(Math.min(496,v.w*.45,v.h-12)):
-        stacked?Math.floor(Math.min(353,v.w,v.h-158)):v.h>=116&&v.w>=246?Math.floor(Math.min(148,v.w*.32,v.h-18)):0;
+        stacked?Math.floor(Math.min(353,v.w,v.h-158-extra)):v.h>=116&&v.w>=246?Math.floor(Math.min(148,v.w*.32,v.h-18)):0;
     const found=heroCandidates(h), release=found.coverTitle||'Untitled release';
     const hero=artworkSize?heroArtwork(h,found.tries):null;
     // Real sleeves can occupy the listening wall. A confirmed absent sleeve
@@ -1279,7 +1282,7 @@ function paintNowPlaying(gr,v,h){
     const missing=hero?.state==='missing',side=missing?Math.min(artworkSize,roomy?186:136):artworkSize;
     const reserve=missing&&roomy?Math.min(216,Math.floor((v.w-side)*.26)):0;
     const left=roomy?v.x+reserve:stacked?v.x+(v.w-side)/2:v.x;
-    const top=roomy?v.y+(v.h-side)/2:stacked?v.y+Math.max(0,(v.h-side-151)/2):v.y+Math.max(0,(v.h-side)/2);
+    const top=roomy?v.y+(v.h-side)/2:stacked?v.y+Math.max(0,(v.h-side-151-extra)/2):v.y+Math.max(0,(v.h-side)/2);
     if(side){
         paintHeroCover(gr,hero,release,left,top,side,get('date',h));
         if(hero.state==='error'&&side>=170)
@@ -1289,8 +1292,16 @@ function paintNowPlaying(gr,v,h){
     const shift=roomy?Math.min(84,Math.floor(v.w*.072)):16,tx=stacked||!side?v.x:left+side+shift,tw=Math.max(1,v.x+v.w-tx);
     const align=stacked?CENTER:LEFT;
     const large=roomy&&v.w>=865&&v.h>=390;
-    const shortest=v.h<110, leading=shortest?25:large?58:roomy?41:31, face=large?roomHeading:roomy?playingTrackFace:playingCompactFace;
-    const title=String(get('title',h)||'Untitled track'), lines=titleLines(gr,title,tw,shortest?1:2,face);
+    const shortest=v.h<110;
+    let leading=shortest?25:large?58:roomy?41:31;
+    let face=large?roomHeading:roomy?playingTrackFace:playingCompactFace;
+    const capacity=()=>Math.max(1,Math.min(4,Math.floor((v.h-72)/leading)));
+    let lines=stacked?stackedLines:titleLines(gr,title,tw,capacity(),face);
+    // A longer work may trade one size step for its final movement name.
+    if(large&&lines[lines.length-1]?.endsWith('…')){
+        face=playingTrackFace;leading=41;
+        lines=titleLines(gr,title,tw,capacity(),face);
+    }
     const size=18+lines.length*leading+(shortest?0:24)+26;
     const ty=stacked?top+side+9:v.y+Math.max(0,Math.floor((v.h-size)/2));
     const identity=found.several?discLabel(discCode(h))+' / '+(get('track',h)||'–'):'';
@@ -1303,7 +1314,11 @@ function paintNowPlaying(gr,v,h){
     const shortLabel='Open album  ↗', hintWidth=Math.ceil(advance(gr,'Enter',F.small))+14;
     const showKey=mainPaneFocused()&&tw>=Math.ceil(advance(gr,shortLabel,F.body))+20+hintWidth;
     const keyW=showKey?hintWidth:0;
-    const label=advance(gr,release+'  ↗',F.body)+20+keyW<=tw?release+'  ↗':shortLabel;
+    // Preserve the release identity even when the full name cannot fit.
+    // Reserve the keyboard hint and arrow before measuring the title.
+    const suffix='  ↗', available=tw-20-keyW-Math.ceil(advance(gr,suffix,F.body));
+    const fitted=titleLines(gr,release,available,1,F.body)[0];
+    const label=fitted&&fitted!=='…'?fitted+suffix:shortLabel;
     const bw=Math.min(tw,Math.ceil(advance(gr,label,F.body))+20+keyW);
     const bx=align===CENTER?tx+(tw-bw)/2:tx-8;
     if(actionY+24<=v.y+v.h&&tw>=44){

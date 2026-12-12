@@ -3,6 +3,24 @@
 const {test}=require('node:test'),A=require('node:assert/strict');
 const {create}=require('./host.cjs');
 
+for(const [w,h] of [[320,490],[430,676],[760,540],[1120,744],[1512,744]]){
+ test('Now Playing keeps a measured release link and keyboard return at '+w,()=>{
+  const {q,c,tap,paint,state}=create(w,h), ink=[];
+  const album='Harbour Letters — 海面与灯塔 / A Complete Recording of the Northern Suite, Second Edition'.repeat(2);
+  const title='潮汐手记 — Between the River and the Sea, Movement II';
+  c.currentTrack={...c.handles[0],album,title,path:'fixture://outside/1'};
+  c.fb.IsPaused=true;c.gr.GdiDrawText=(s,f,color,x,y,width,height)=>ink.push({s,x,y,width,height,n:c.gr.CalcTextWidth(s,f)});
+  c.on_notify_data('collection.now-playing');paint();
+  const link=ink.find(t=>t.s.includes('↗'));
+  A.ok(link&&link.s.startsWith('Harbour')&&link.s.endsWith('…  ↗'),JSON.stringify(link));
+  A.ok(link.n<=link.width&&link.y+link.height<=h);
+  A.ok(ink.some(t=>t.s==='Enter'));
+  if(w>=1120)A.ok(ink.some(t=>t.s.includes('II')),'room for movement name');
+  A.ok(tap(13));A.equal(q('page'),'album');A.equal(q('album.title'),album);
+  tap(27);A.equal(q('page'),'playing');A.equal(state.writes+state.plays,0);
+ });
+}
+
 for(const w of [375,1120]){
  test('cover arrows keep navigation in Library at '+w,()=>{
   const h=create(w),{q,tap,state}=h;A.ok(q('gridCols')>1);const cols=q('gridCols');
