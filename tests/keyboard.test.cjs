@@ -67,3 +67,13 @@ test('transport ignores late artwork from a different recording',()=>{
  c.on_playback_stop(1);A.equal(q('cover'),null);
  A.equal(state.plays,0);
 });
+
+test('recording search keeps a compilation credit on its own track',()=>{
+ const {q,state}=create(1120), run=terms=>Array.from(q('query='+JSON.stringify(terms)+';applyFilter(true);visible.map(a=>a.title)'));
+ A.deepEqual(run('first light prelude mira dana'),['First light']);
+ A.deepEqual(run('first light prelude riley'),[]);
+ A.deepEqual(run('mira rowan'),[]);
+ A.deepEqual(run('first light cafe\u0301'),['First light']);
+ A.deepEqual(run('first light'),['First light']);
+ A.equal(state.plays+state.writes,0);
+});

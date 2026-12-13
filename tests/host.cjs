@@ -14,6 +14,7 @@ const titles=['First light','紙上の音','North Rooms','旧港','Circuit Ride'
 const discs=['CD 1','Disc 3','CD 10'];
 const tune=titles.flatMap((album,a)=>discs.flatMap((disc,d)=>Array.from({length:3},(_,i)=>({
   album,title:['Prelude','秋草','Reprise'][i],artist:'Fixture Ensemble',edition:'Studio',
+  performer:['Mira Vocal','Rowan Strings','Café Reed'][i],composer:['Dana Field','Riley North','Zoë Key'][i],
   date:String(1970+a),discnumber:disc,tracknumber:String(i+1),Length:131+i*27,
   path:'fixture://album/'+a+'/'+d+'/'+i,
   Compare(x){return x?.path===this.path;}
@@ -22,6 +23,7 @@ const nil=()=>{};
 const metric=(t,f)=>Array.from(String(t)).reduce((s,x)=>s+(x.codePointAt(0)>255?1:0.55)*f.size,0);
 function field(fmt,h){
   if(!h)return '';
+  if(fmt.includes('$meta(artist)'))return h.performer||'';
   if(fmt.includes('Unknown artist')||fmt.includes('album artist'))return h.artist;
   if(fmt.includes('Unknown album'))return h.album;
   if(fmt.includes(' / '))return h.artist+' / '+h.album;
