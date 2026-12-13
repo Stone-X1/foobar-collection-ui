@@ -9,6 +9,8 @@ include('lib/collection-grouping.js');
 
 const tags = {
     artist: fb.TitleFormat('$if2(%album artist%,$if2(%artist%,Unknown artist))'),
+    performer: fb.TitleFormat('[$meta(artist)]'),
+    composer: fb.TitleFormat('[%composer%]'),
     album: fb.TitleFormat('$if2(%album%,Unknown album)'),
     date: fb.TitleFormat('[%date%]'),
     edition: fb.TitleFormat('[%edition%]'),
@@ -137,8 +139,8 @@ function applyFilter(reset) {
     twinCatalog();
     const prior = visible[selected]?.key;
     const keptInView = page==='library'&&keyboardGrid&&shelfTargetInView();
-    const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    visible = library.filter(a => (filter === 'all' || a.date.startsWith(filter)) && terms.every(s => a.search.includes(s)));
+    const terms = CollectionGrouping.searchText(query).split(/\s+/).filter(Boolean);
+    visible = library.filter(a => (filter === 'all' || a.date.startsWith(filter)) && CollectionGrouping.matches(a,terms));
     visible.sort((a, b) => (a.title === 'Unknown album') - (b.title === 'Unknown album') || (sort === 'date' ? collator.compare(b.date, a.date) : collator.compare(a[sort], b[sort]))
         || collator.compare(a.artist, b.artist) || collator.compare(a.title, b.title) || editionOrder(a,b));
     let expiredInspection=null;
@@ -166,7 +168,7 @@ function applyFilter(reset) {
 
 function rebuildLibrary() {
     const items = fb.GetLibraryItems();
-    const fields = ['path','artist','album','date','edition','title'];
+    const fields = ['path','artist','album','date','edition','title','performer','composer'];
     const cols = Object.fromEntries(fields.map(k => [k,tags[k].EvalWithMetadbs(items)]));
     const rows = [];
     for (let i=0;i<items.Count;i++){

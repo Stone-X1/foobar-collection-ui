@@ -43,6 +43,8 @@ The recorder presses Right, checks the selected disc and verifies that navigatio
 
 Collection groups records by artist, album title, date and edition metadata. Two releases identical in all those fields can appear as one. Installing this source skin does **not** rewrite tags or supply private per-album grouping rules.
 
+Search matches album metadata as well as track titles, credited artists and composers. Terms not found in the album metadata must match a single track; two different tracks on a compilation cannot jointly satisfy a query. Search only filters the cover shelf; it does not start playback or jump to a track.
+
 ## Change one part
 
 - **Layout and native controls:** [main.txt](skin/main.txt) positions the browser, transport, seek and volume controls. [foo_ui_panels.ini](skin/foo_ui_panels.ini) contains native fallback colours.
